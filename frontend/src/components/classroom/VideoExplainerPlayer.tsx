@@ -200,10 +200,12 @@ export function VideoExplainerPlayer({
 
       {error ? (
         <div
-          role="alert"
-          className="rounded-lg border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-100"
+          role="status"
+          className="rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-100"
         >
-          {error}
+          {error.includes("server-side neural TTS")
+            ? "Demo Mode: Server neural TTS (ElevenLabs) is not configured. Interactive VisualStage animations and browser voice narration are active below."
+            : error}
         </div>
       ) : null}
 

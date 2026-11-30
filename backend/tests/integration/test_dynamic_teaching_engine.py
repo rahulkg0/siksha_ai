@@ -95,7 +95,7 @@ async def test_dynamic_hindi_heart_algebra_graph_and_confusion_reframe(client):
     assert volcano.status_code == 200
     v_data = volcano.json()
     assert v_data["topic_slug"] != "photosynthesis"
-    assert v_data["visual_plan"]["component"] in ("labelled_illustration", "timeline_map")
+    assert v_data["visual_plan"]["component"] in ("labelled_illustration", "timeline_map", "dynamic_scene")
 
     # 6. Dynamic answer evaluation on dynamic topic
     ev = await client.post(

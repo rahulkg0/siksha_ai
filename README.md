@@ -102,44 +102,61 @@ Siksha_ai/
 - **For Docker deployment (recommended)**:
   - Docker Engine & Docker Compose v2 (`docker compose`)
 - **For local development**:
-  - Python 3.9+ (3.11 recommended) and `uv` or `pip`
+  - Python 3.9+ (3.11 recommended) and `pip`
   - Node.js 20+ (Node 22 LTS recommended) and `npm`
   - PostgreSQL 16 (or SQLite for quick local/test runs)
+  - FFmpeg & FFprobe (optional, only required for local HyperFrames MP4 rendering)
 
 ---
 
-## Docker Installation & Execution
+## One-Command Docker Startup (No `.env` or API Keys Required)
 
-1. **Create your environment file** from the template:
+```bash
+git clone https://github.com/rahulkg0/siksha_ai.git
+cd siksha_ai
+docker compose up --build
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+Open **`http://localhost:3000`** in your browser.
 
-   Update `POSTGRES_PASSWORD` and `JWT_SECRET` in `.env`, and optionally add `GEMINI_API_KEY` or `OPENAI_API_KEY`.
+This starts:
+- `postgres` on an internal-only Docker network (`shiksha_internal`) with persistent volume `pgdata`
+- `backend` on `http://localhost:8000` (automatically runs `alembic upgrade head` before starting Uvicorn)
+- `frontend` on `http://localhost:3000` (browser calls `NEXT_PUBLIC_API_URL=http://localhost:8000`; SSR uses `INTERNAL_API_URL=http://backend:8000`)
 
-2. **Build and start all services** from the project root:
+Verify backend readiness:
 
-   ```bash
-   docker compose up --build
-   ```
+```bash
+curl http://localhost:8000/health/ready
+```
 
-   This starts:
-   - `postgres` on an internal-only Docker network (`shiksha_internal`) with persistent volume `pgdata`
-   - `backend` on `http://localhost:8000` (automatically runs `alembic upgrade head` before starting Uvicorn)
-   - `frontend` on `http://localhost:3000` (browser calls `NEXT_PUBLIC_API_URL=http://localhost:8000`; SSR uses `INTERNAL_API_URL=http://backend:8000`)
+Stop containers (preserving database data):
 
-3. **Verify health**:
+```bash
+docker compose down
+```
 
-   ```bash
-   curl http://localhost:8000/health/ready
-   ```
+---
 
-4. **Stop containers** (preserving database data):
+## Demo Mode (Zero-Config Startup)
 
-   ```bash
-   docker compose down
-   ```
+Shiksha AI starts and runs out-of-the-box **without a `.env` file or any external API keys**:
+- **Homepage & Demo Student Login**: `POST /api/v1/auth/demo` signs in as demo student *Aarav Sharma (Class 7)*.
+- **Curriculum & Dynamic STEM Engine**: Built-in NCERT Class 6–8 knowledge base + SymPy math solver + D3/SVG/Three.js visual plans work offline.
+- **Interactive Classroom & Follow-ups**: Text questions, follow-up adaptations (*Simple words*, *Hindi*, *Example*, *Step-by-step*), and student answer evaluation work without external LLMs.
+- **Voice & Visuals**: Falls back cleanly to browser Web Speech APIs (`browser_speech_synthesis`) and interactive `VisualStage` animations; `GET /health/ready` reports `"ai_provider_configured": false` when running in Demo Mode.
+
+---
+
+## Optional API Configuration
+
+To enable cloud LLMs (OpenRouter / OpenAI / Gemini), ElevenLabs neural TTS/STT, or HyperFrames MP4 explainer video rendering:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your optional keys (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `SARVAM_API_KEY`) and set a strong `JWT_SECRET` for production deployments, then run `docker compose up --build`.
 
 ---
 
@@ -270,3 +287,11 @@ Interactive OpenAPI docs are available at `http://localhost:8000/docs` when runn
 - **Microphone / Web Speech API unavailable**: Browser `SpeechRecognition` requires Chrome/Edge on `http://localhost:3000` or `https://`. If your browser lacks it, configure `OPENAI_API_KEY` or `GEMINI_API_KEY` for server STT, or use the built-in text input fallback.
 - **No sound during AI narration**: Check browser tab mute settings or click **Replay Narration** after interacting with the page (browsers block autoplay audio before the first user click).
 - **Database connection error on local start**: Verify `DATABASE_URL` matches your running PostgreSQL credentials, or use `docker compose up --build` to run the full PostgreSQL + Alembic + FastAPI + Next.js stack automatically.
+
+---
+
+## Known Limitations
+
+- **Demo Mode vs. Live AI / Neural Voice**: Without API keys, the platform uses its built-in NCERT Class 6–8 dynamic engine and browser `SpeechRecognition` / `speechSynthesis` APIs (best supported in Chrome/Edge).
+- **HyperFrames MP4 Video Rendering**: Server-side MP4 rendering requires a configured neural TTS key (e.g., `ELEVENLABS_API_KEY`), FFmpeg/FFprobe, and headless Chrome; in Demo Mode without keys, the classroom uses interactive `VisualStage` animations instead.
+- **Production Secrets**: `docker-compose.yml` provides a development default for `JWT_SECRET` so judges can start the demo with one command; production deployments must set a strong random `JWT_SECRET` and `POSTGRES_PASSWORD`.
