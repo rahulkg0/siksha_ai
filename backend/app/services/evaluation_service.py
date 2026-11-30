@@ -56,6 +56,8 @@ CONCEPT_SYNONYMS: Dict[str, List[str]] = {
     "decrease": ["decrease", "less", "lower", "kam", "ghat", "1/6", "कम", "घटेगा"],
     "both sides": ["both", "dono", "right", "समान"],
     "subtract 5": ["subtract 5", "minus 5", "- 5", "5 ghata", "5 कम"],
+    "thrust": ["thrust", "push", "upward", "force", "reaction", "थ्रस्ट", "बल"],
+    "reaction": ["reaction", "third law", "opposite", "प्रतिक्रिया"],
 }
 
 

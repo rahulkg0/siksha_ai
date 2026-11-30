@@ -21,7 +21,8 @@ from app.core.exceptions import (
 )
 from app.core.logging import configure_logging
 from app.core.security import get_client_ip, rate_limiter
-from app.db.session import dispose_engine
+from app.db.base import Base
+from app.db.session import dispose_engine, get_engine
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,12 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
     configure_logging(settings.log_level)
     logger.info("Starting Shiksha AI backend (%s)", settings.app_env)
+    if settings.database_url.startswith("sqlite"):
+        from app.db import models as _models  # noqa: F401
+
+        engine = get_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
     yield
     await dispose_engine()
     logger.info("Shutting down Shiksha AI backend")

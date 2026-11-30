@@ -121,3 +121,100 @@ async def test_dynamic_hindi_heart_algebra_graph_and_confusion_reframe(client):
     assert tts.status_code == 200
     assert "carbon dioxide" in tts.json()["natural_text"]
     assert len(tts.json()["beats"]) >= 2
+
+
+@pytest.mark.asyncio
+async def test_five_essential_qa_questions_and_tts_error_handling(client, monkeypatch):
+    demo = await client.post("/api/v1/auth/demo")
+    assert demo.status_code == 200
+    headers = {"Authorization": f"Bearer {demo.json()['access_token']}"}
+
+    qa_cases = [
+        ("How does photosynthesis work?", "photosynthesis", "photosynthesis"),
+        ("How does the human heart pump blood?", "human-heart-circulation", "dynamic_scene"),
+        ("How does a rocket launch?", "rocket-launch-newton", "dynamic_scene"),
+        ("Explain the water cycle.", "water-cycle", "water_cycle"),
+        ("How does electricity flow in a circuit?", "electric-circuit", "electric_circuit"),
+    ]
+
+    for question, expected_slug, expected_component in qa_cases:
+        resp = await client.post("/api/v1/teach/ask", headers=headers, json={"question": question})
+        assert resp.status_code == 200, f"Failed on '{question}': {resp.text}"
+        body = resp.json()
+        assert body["topic_slug"] == expected_slug
+        assert body["visual_plan"]["component"] == expected_component
+        assert len(body["visual_plan"]["steps"]) >= 3
+        assert body["check_question"]
+
+    # Evaluate rocket launch answer & generate rocket quiz
+    rocket_ask = await client.post("/api/v1/teach/ask", headers=headers, json={"question": "How does a rocket launch?"})
+    r_data = rocket_ask.json()
+    rocket_eval = await client.post(
+        "/api/v1/teach/evaluate",
+        headers=headers,
+        json={
+            "session_id": r_data["session_id"],
+            "question_asked": r_data["check_question"],
+            "student_answer": "Thrust pushes the rocket up to overcome Earth gravity",
+            "topic_slug": "rocket-launch-newton",
+            "expected_concepts": r_data["expected_concepts"],
+        },
+    )
+    assert rocket_eval.status_code == 200
+    assert rocket_eval.json()["understanding_score"] >= 0.5
+
+    rocket_quiz = await client.post(
+        "/api/v1/quiz/generate",
+        headers=headers,
+        json={"subject": "Physics", "topic_slug": "rocket-launch-newton", "class_level": 7, "language": "en", "num_questions": 2},
+    )
+    assert rocket_quiz.status_code == 200
+    assert len(rocket_quiz.json()["questions"]) == 2
+
+    # Verify ElevenLabs 401/402 handling in auto mode (graceful fallback) vs forced elevenlabs (HTTP 401/402)
+    import httpx
+    from app.core.config import get_settings
+
+    class Mock402Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, **kwargs):
+            req = httpx.Request("POST", url)
+            return httpx.Response(
+                402,
+                json={"detail": {"status": "payment_required", "code": "paid_plan_required", "message": "Voice requires paid plan"}},
+                request=req,
+            )
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk-test-invalid-or-restricted")
+    monkeypatch.setenv("TTS_PROVIDER", "auto")
+    get_settings.cache_clear()
+    monkeypatch.setattr("app.providers.tts_provider.httpx.AsyncClient", Mock402Client)
+
+    auto_tts = await client.post(
+        "/api/v1/voice/synthesize",
+        headers=headers,
+        json={"text": "Testing fallback on 402", "language": "en"},
+    )
+    assert auto_tts.status_code == 200
+    assert auto_tts.json()["use_browser_tts"] is True
+    assert auto_tts.json()["provider"] == "browser_speech_synthesis"
+    assert "402" in (auto_tts.json().get("warning") or "")
+
+    monkeypatch.setenv("TTS_PROVIDER", "elevenlabs")
+    get_settings.cache_clear()
+    forced_tts = await client.post(
+        "/api/v1/voice/synthesize",
+        headers=headers,
+        json={"text": "Testing explicit 402", "language": "en"},
+    )
+    assert forced_tts.status_code == 402
+    assert "402" in forced_tts.json()["error"]["message"]
+    get_settings.cache_clear()

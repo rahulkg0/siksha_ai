@@ -81,9 +81,8 @@ VALID_VIS_TYPES = {
 def match_exact_predefined_topic(question: str) -> Optional[CurriculumTopic]:
     """Only match a predefined catalog topic when the question explicitly targets that exact topic."""
     q = question.lower().strip()
-    # Notice: "equivalent fractions" uses the dynamic math visualizer (with interactive equivalents),
-    # whereas generic "fractions and ratios" matches the fractions topic only for general queries without "equivalent"
-    # OR let's map fractions cleanly when requested.
+    if ("electric" in q or "electricity" in q or "current" in q) and "circuit" in q:
+        return TOPIC_BY_SLUG.get("electric-circuit")
     for slug, patterns in PREDEFINED_MATCH_RULES.items():
         if any(p in q for p in patterns):
             return TOPIC_BY_SLUG.get(slug)
@@ -253,8 +252,9 @@ def _heuristic_classify(
         k in q
         for k in (
             "gravity", "fall towards", "fall toward", "gravitational", "rainbow", "refraction", "prism", "dispersion",
-            "lever", "pulley", "magnet", "force", "friction", "light", "sound", "gurutvakarshan", "prithvi ki",
-            "indradhanush", "uttolak", "jhoola", "गुरुत्वाकर्षण", "पृथ्वी की ओर", "नीचे गिर", "इंद्रधनुष", "इन्द्रधनुष", "उत्तोलक", "आलंब",
+            "lever", "pulley", "magnet", "force", "friction", "light", "sound", "rocket", "thrust", "launch",
+            "gurutvakarshan", "prithvi ki", "indradhanush", "uttolak", "jhoola",
+            "गुरुत्वाकर्षण", "पृथ्वी की ओर", "नीचे गिर", "इंद्रधनुष", "इन्द्रधनुष", "उत्तोलक", "आलंब", "रॉकेट",
         )
     ):
         return QuestionUnderstandingResult(

@@ -30,7 +30,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-shiksha}:${POSTGRES_PASSWORD:-shiksha_dev_pass}@postgres:5432/${POSTGRES_DB:-shiksha_ai}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-a-long-random-secret}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://frontend:3000}
       AI_PROVIDER: ${AI_PROVIDER:-auto}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
@@ -51,10 +51,10 @@ services:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-meera}
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "8000:8000"
     networks:
-      - shiksha_internal
       - shiksha_public
+      - shiksha_internal
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health/ready || exit 1"]
       interval: 15s

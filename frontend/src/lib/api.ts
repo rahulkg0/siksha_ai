@@ -4,6 +4,7 @@ import type {
   DashboardSummaryResponse,
   EvaluateAnswerResponse,
   FollowUpAction,
+  HealthStatusResponse,
   LanguageCode,
   QuizGenerateResponse,
   QuizSubmitResponse,
@@ -275,4 +276,8 @@ export async function generateExplainerVideo(payload: {
 
 export async function fetchVideoJobStatus(jobId: string): Promise<VideoJobResponse> {
   return apiFetch<VideoJobResponse>(`/api/v1/video/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export async function fetchHealthStatus(): Promise<HealthStatusResponse> {
+  return apiFetch<HealthStatusResponse>("/health/ready");
 }

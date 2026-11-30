@@ -136,11 +136,14 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
     beats = build_speech_beats(natural_text, payload.rate)
     bcp47 = language_to_bcp47(payload.language)
     est_ms = _estimate_duration_ms(beats, payload.rate)
+    pref = settings.tts_provider.lower().strip()
     provider = _pick_tts_provider(settings)
+    fallback_warning: str | None = None
 
     logger.info(
-        "[TTS] Selected provider: %s | lang=%s | rate=%.2f | text_len=%d chars",
+        "[TTS] Selected provider: %s (pref=%s) | lang=%s | rate=%.2f | text_len=%d chars",
         provider,
+        pref,
         payload.language,
         payload.rate,
         len(natural_text),
@@ -189,7 +192,6 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
                 len(audio_bytes),
                 model_id,
             )
-            logger.info("[TTS] Playback started: audio/mpeg base64 payload ready for client")
             return SynthesizeResponse(
                 provider=f"elevenlabs:{model_id}",
                 language=payload.language,
@@ -240,53 +242,51 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
             if status_code == 402:
                 if detail_code == "paid_plan_required" or "library voices" in detail_message.lower():
                     msg = (
-                        f"ElevenLabs voice '{voice_id}' is a Voice Library voice restricted on Free tier "
-                        f"({detail_code or 'paid_plan_required'}): {detail_message} "
-                        "Select a premade/default voice ID in ELEVENLABS_VOICE_ID or use a paid plan."
+                        f"ElevenLabs voice '{voice_id}' is restricted on Free tier (HTTP 402: {detail_code or 'paid_plan_required'}). "
+                        "Select a premade voice ID in ELEVENLABS_VOICE_ID or use browser speech fallback."
                     )
                 elif detail_code == "quota_exceeded":
-                    msg = f"ElevenLabs credit quota exceeded ({detail_code}): {detail_message}"
+                    msg = f"ElevenLabs credit quota exceeded (HTTP 402: {detail_code})."
                 else:
-                    msg = (
-                        f"ElevenLabs payment/plan restriction (HTTP 402, code={detail_code or 'payment_required'}): "
-                        f"{detail_message or 'Request blocked by plan/billing rule.'}"
-                    )
+                    msg = f"ElevenLabs payment/plan restriction (HTTP 402): {detail_message or 'Request blocked by billing rule.'}"
                 http_status = 402
             elif status_code == 401:
-                msg = (
-                    f"ElevenLabs authentication/permission error (HTTP 401, code={detail_code or 'unauthorized'}): "
-                    f"{detail_message or 'Check ELEVENLABS_API_KEY and its permissions.'}"
-                )
+                msg = "ElevenLabs authentication failed (HTTP 401). Check ELEVENLABS_API_KEY."
                 http_status = 401
             elif status_code == 403:
-                msg = (
-                    f"ElevenLabs access forbidden (HTTP 403, code={detail_code or 'forbidden'}): "
-                    f"{detail_message or 'Verify ELEVENLABS_VOICE_ID and API key permissions.'}"
-                )
+                msg = "ElevenLabs access forbidden (HTTP 403). Verify ELEVENLABS_VOICE_ID and key permissions."
                 http_status = 403
             else:
-                msg = (
-                    f"ElevenLabs TTS failed (HTTP {status_code}, code={detail_code or 'error'}): "
-                    f"{detail_message or str(exc)}"
-                )
+                msg = f"ElevenLabs TTS failed (HTTP {status_code}): {detail_message or str(exc)}"
                 http_status = status_code if 400 <= status_code < 600 else 502
 
-            # Do NOT silently fall back when ElevenLabs is configured.
-            raise ShikshaError(msg, code="TTS_ELEVENLABS_ERROR", status_code=http_status) from exc
+            # Explicit provider selection surfaces the exact 401/402/403 error; auto mode falls through gracefully.
+            if pref == "elevenlabs":
+                raise ShikshaError(msg, code="TTS_ELEVENLABS_ERROR", status_code=http_status) from exc
+            fallback_warning = msg
+            if settings.sarvam_api_key:
+                provider = "sarvam"
+            elif settings.openai_api_key:
+                provider = "openai"
+            else:
+                provider = "browser"
         except Exception as exc:
             elapsed = time.monotonic() - t_start
-            logger.error(
-                "[TTS] ElevenLabs TTS FAILED after %.2fs: %s — %s",
-                elapsed,
-                type(exc).__name__,
-                str(exc),
-            )
-            raise ShikshaError(
-                f"ElevenLabs TTS failed: {type(exc).__name__}. "
-                "Check network connectivity and ElevenLabs configuration.",
-                code="TTS_ELEVENLABS_ERROR",
-                status_code=502,
-            ) from exc
+            logger.error("[TTS] ElevenLabs TTS FAILED after %.2fs: %s", elapsed, type(exc).__name__)
+            msg = f"ElevenLabs TTS connection failed ({type(exc).__name__})."
+            if pref == "elevenlabs":
+                raise ShikshaError(
+                    f"{msg} Check network connectivity and ElevenLabs configuration.",
+                    code="TTS_ELEVENLABS_ERROR",
+                    status_code=502,
+                ) from exc
+            fallback_warning = msg
+            if settings.sarvam_api_key:
+                provider = "sarvam"
+            elif settings.openai_api_key:
+                provider = "openai"
+            else:
+                provider = "browser"
 
     # ------------------------------------------------------------------
     # Sarvam TTS (only reached when explicitly configured or auto without ElevenLabs key)
@@ -327,9 +327,19 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
                         estimated_duration_ms=est_ms,
                         beats=beats,
                     )
+        except httpx.HTTPStatusError as exc:
+            sc = exc.response.status_code
+            logger.error("[TTS] Sarvam TTS HTTP %d", sc)
+            fallback_warning = (
+                "Sarvam authentication failed (HTTP 401). Check SARVAM_API_KEY."
+                if sc == 401
+                else f"Sarvam TTS failed (HTTP {sc}). Using browser voice fallback."
+            )
+            if pref == "sarvam":
+                raise ShikshaError(fallback_warning, code="TTS_SARVAM_ERROR", status_code=sc if sc in (401, 402, 403) else 502) from exc
         except Exception as exc:
-            logger.error("[TTS] Sarvam TTS FAILED: %s — %s", type(exc).__name__, str(exc))
-            logger.info("[TTS] Fallback activated: browser speechSynthesis (Sarvam failed)")
+            logger.error("[TTS] Sarvam TTS FAILED: %s", type(exc).__name__)
+            fallback_warning = f"Sarvam TTS unavailable ({type(exc).__name__}). Using browser voice fallback."
 
     # ------------------------------------------------------------------
     # OpenAI TTS (only reached when explicitly configured or auto without ElevenLabs/Sarvam)
@@ -378,14 +388,28 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
                 estimated_duration_ms=est_ms,
                 beats=beats,
             )
+        except httpx.HTTPStatusError as exc:
+            sc = exc.response.status_code
+            logger.error("[TTS] OpenAI TTS HTTP %d", sc)
+            fallback_warning = (
+                "OpenAI TTS authentication failed (HTTP 401). Check OPENAI_API_KEY."
+                if sc == 401
+                else (
+                    "OpenAI TTS billing/quota exceeded (HTTP 402)."
+                    if sc == 402
+                    else f"OpenAI TTS failed (HTTP {sc}). Using browser voice fallback."
+                )
+            )
+            if pref == "openai":
+                raise ShikshaError(fallback_warning, code="TTS_OPENAI_ERROR", status_code=sc if sc in (401, 402, 403) else 502) from exc
         except Exception as exc:
-            logger.error("[TTS] OpenAI TTS FAILED: %s — %s", type(exc).__name__, str(exc))
-            logger.info("[TTS] Fallback activated: browser speechSynthesis (OpenAI failed)")
+            logger.error("[TTS] OpenAI TTS FAILED: %s", type(exc).__name__)
+            fallback_warning = f"OpenAI TTS unavailable ({type(exc).__name__}). Using browser voice fallback."
 
     # ------------------------------------------------------------------
     # Browser speech synthesis fallback (last resort / explicit browser config)
     # ------------------------------------------------------------------
-    logger.info("[TTS] Fallback activated: browser_speech_synthesis (no server TTS configured or all failed)")
+    logger.info("[TTS] Using browser_speech_synthesis (use_browser_tts=True)")
     return SynthesizeResponse(
         provider="browser_speech_synthesis",
         language=payload.language,
@@ -397,7 +421,8 @@ async def synthesize_audio(payload: SynthesizeRequest, settings: Settings) -> Sy
         clean_text=clean_text,
         natural_text=natural_text,
         cue_id=payload.cue_id,
-        voice_identity="Shiksha Didi (en-IN / hi-IN)",
+        voice_identity="Browser SpeechSynthesis (en-IN / hi-IN)",
         estimated_duration_ms=est_ms,
         beats=beats,
+        warning=fallback_warning,
     )

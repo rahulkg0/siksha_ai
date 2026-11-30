@@ -120,6 +120,26 @@ DYNAMIC_TOPIC_QUIZ_BANKS: Dict[str, List[DynamicQuizItem]] = {
             explanation="Because weight is a force, it is measured in Newtons (N).",
         ),
     ],
+    "rocket-launch-newton": [
+        DynamicQuizItem(
+            id="dyn-rocket-1",
+            concept_tag="newtons_third_law",
+            correct_index=2,
+            prompt="Which scientific law explains why a rocket moves upward as exhaust gas shoots downward?",
+            options=["Law of Reflection", "Ohm's Law", "Newton's Third Law of Motion", "Boyle's Law"],
+            hint="Every action has an equal and opposite reaction!",
+            explanation="Newton's Third Law states that pushing exhaust downward creates an equal upward thrust on the rocket.",
+        ),
+        DynamicQuizItem(
+            id="dyn-rocket-2",
+            concept_tag="thrust_vs_gravity",
+            correct_index=1,
+            prompt="For a rocket to lift off from the launchpad, upward Thrust must be greater than which force?",
+            options=["Friction only", "Earth's Gravity (Weight)", "Magnetism", "Sound waves"],
+            hint="What force pulls everything down toward Earth's center?",
+            explanation="Lift-off happens when upward Thrust exceeds downward Weight caused by Earth's gravity.",
+        ),
+    ],
 }
 
 

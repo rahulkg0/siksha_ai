@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  fetchHealthStatus,
   fetchVideoJobStatus,
   generateExplainerVideo,
   getApiBaseUrl,
@@ -116,7 +117,21 @@ export function VideoExplainerPlayer({
     setCurrentTime(0);
 
     if (autoGenerate) {
-      void startGeneration(false);
+      fetchHealthStatus()
+        .then((health) => {
+          if (health.video_renderer_available) {
+            void startGeneration(false);
+          } else {
+            setError(
+              health.neural_tts_configured
+                ? "Server MP4 rendering requires HyperFrames CLI in this runtime. Interactive VisualStage animations are active below."
+                : "Demo Mode: Server neural TTS (ElevenLabs/Sarvam/OpenAI) is not configured. Interactive VisualStage diagrams and Browser SpeechSynthesis are active below."
+            );
+          }
+        })
+        .catch(() => {
+          void startGeneration(false);
+        });
     }
   }, [autoGenerate, lesson, startGeneration, stopPolling]);
 

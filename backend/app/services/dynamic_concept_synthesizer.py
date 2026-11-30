@@ -1045,6 +1045,110 @@ def _build_mass_vs_weight_lesson(lang: LanguageCode) -> Dict[str, Any]:
     }
 
 
+def _build_rocket_launch_lesson(lang: LanguageCode, simplify: bool) -> Dict[str, Any]:
+    return {
+        "topic_slug": "rocket-launch-newton",
+        "topic_title": "How Does a Rocket Launch? (Newton's Third Law)",
+        "component": "comparative_board" if simplify else "dynamic_scene",
+        "renderer": "svg",
+        "visual_type": "comparative_demonstration" if simplify else "2d_simulation",
+        "subtitle": _pick(
+            lang,
+            "Action-Reaction Propulsion: Exhaust Gas Pushes Down -> Thrust Pushes Rocket Up!",
+            "क्रिया-प्रतिक्रिया सिद्धांत: तेज़ गैस नीचे निकलती है -> रॉकेट ऊपर उड़ता है!",
+            "Newton's 3rd Law: Hot Exhaust Neeche -> Equal & Opposite Thrust Upar!",
+        ),
+        "props": {},
+        "scene_spec": {
+            "backdrop": "space",
+            "formula_banner": "Newton's 3rd Law: Action (Exhaust Down) = Reaction (Thrust Up)  |  Launch when Thrust > Weight",
+            "actors": [
+                {"id": "fuel", "label": "Fuel + Oxidizer", "sublabel": "Burns inside chamber", "kind": "battery", "x": 20, "y": 54, "color": "#F59E0B"},
+                {"id": "rocket", "label": "Rocket Body", "sublabel": "Pushed upward", "kind": "station", "x": 50, "y": 38, "color": "#2563EB", "unit": "Thrust ↑"},
+                {"id": "exhaust", "label": "Hot Exhaust Gas", "sublabel": "Blasts downward", "kind": "wave", "x": 50, "y": 76, "color": "#EF4444", "unit": "Action ↓"},
+                {"id": "gravity", "label": "Earth Gravity", "sublabel": "Pulls downward", "kind": "earth", "x": 82, "y": 64, "color": "#059669"},
+            ],
+            "flows": [
+                {"id": "burn-flow", "from_id": "fuel", "to_id": "rocket", "label": "Combustion energy", "color": "#F59E0B", "style": "particles"},
+                {"id": "exhaust-down", "from_id": "rocket", "to_id": "exhaust", "label": "Action: Gas pushed down", "color": "#EF4444", "style": "force"},
+                {"id": "thrust-up", "from_id": "exhaust", "to_id": "rocket", "label": "Reaction: Thrust lifts up!", "color": "#38BDF8", "style": "force"},
+                {"id": "gravity-pull", "from_id": "rocket", "to_id": "gravity", "label": "Gravity pulls back", "color": "#10B981", "style": "dashed"},
+            ],
+            "mode_data": {
+                "left_title": "Action Force (Downward)",
+                "left_points": [
+                    "Fuel & oxidizer burn inside the engine",
+                    "Super-hot gas shoots out of nozzle downward",
+                    "Like letting go of an inflated balloon!",
+                ],
+                "right_title": "Reaction Thrust (Upward)",
+                "right_points": [
+                    "Gas pushes rocket equally upward (Newton's 3rd Law)",
+                    "Lift-off happens when Thrust > Gravity (Weight)",
+                    "Works even in airless outer space!",
+                ],
+            },
+        },
+        "summary_text": _pick(
+            lang,
+            "A rocket launches using Newton's Third Law of Motion! Burning fuel shoots high-speed exhaust gas downward (Action), which creates an equal and opposite upward push called Thrust (Reaction)—lifting the rocket once Thrust beats Earth's gravity.",
+            "रॉकेट न्यूटन के गति के तीसरे नियम से उड़ता है! ईंधन जलकर तेज़ गर्म गैस नीचे की ओर छोड़ता है (क्रिया), जिससे बराबर और विपरीत ऊपर की ओर बल यानी थ्रस्ट (प्रतिक्रिया) बनता है जो गुरुत्वाकर्षण को पार कर रॉकेट को अंतरिक्ष में ले जाता है।",
+            "Rocket Newton ke 3rd Law se launch hota hai! Jab fuel jalkar hot exhaust gas ko tezi se neeche bhejta hai (Action), toh equal aur opposite upward push yaani Thrust (Reaction) rocket ko gravity ke against upar utha deta hai!",
+        ),
+        "steps": [
+            {
+                "cue_id": "step-1",
+                "title": _pick(lang, "1. Fuel Burns Inside Engine", "1. इंजन में ईंधन का दहन", "1. Rocket Engine Mein Fuel Jalta Hai"),
+                "narration_segment": _pick(
+                    lang,
+                    "Inside the rocket's combustion chamber, fuel mixes with an oxidizer and burns violently, creating super-hot, high-pressure gas!",
+                    "रॉकेट के दहन कक्ष में ईंधन और ऑक्सीडाइज़र मिलकर जलते हैं, जिससे अत्यधिक गर्म और उच्च दाब वाली गैस बनती है।",
+                    "Sabse pehle rocket ke engine chamber mein fuel aur oxidizer milkar jalte hain aur high-pressure hot gas banate hain!",
+                ),
+                "display_text": "Fuel + Oxidizer -> High-pressure hot gas",
+                "highlight_ids": ["fuel", "burn-flow"],
+                "formula_or_key_term": "Chemical Energy -> Thermal Pressure",
+                "duration_hint_ms": 4300,
+            },
+            {
+                "cue_id": "step-2",
+                "title": _pick(lang, "2. Hot Exhaust Blasts Downward (Action)", "2. गर्म गैस का नीचे निकलना (क्रिया)", "2. Exhaust Gas Neeche Blast Hoti Hai"),
+                "narration_segment": _pick(
+                    lang,
+                    "The nozzle focuses this hot gas into a supersonic jet blasting downward—just like air rushing out of an untied balloon!",
+                    "नोज़ल इस गर्म गैस को तेज़ वेग से नीचे की ओर धकेलता है—ठीक वैसे ही जैसे हवा से भरे गुब्बारे का मुँह छोड़ने पर हवा नीचे निकलती है।",
+                    "Nozzle is hot gas ko full speed se neeche blast karta hai—bilkul waise hi jaise fula hua balloon chhodne par hawa neeche nikalti hai!",
+                ),
+                "display_text": "Action Force: Exhaust gas pushed downward",
+                "highlight_ids": ["exhaust", "exhaust-down"],
+                "formula_or_key_term": "Action Force (Downward)",
+                "duration_hint_ms": 4400,
+            },
+            {
+                "cue_id": "step-3",
+                "title": _pick(lang, "3. Equal Upward Thrust (Reaction)", "3. ऊपर की ओर थ्रस्ट बल (प्रतिक्रिया)", "3. Equal Thrust Rocket Ko Upar Uthata Hai"),
+                "narration_segment": _pick(
+                    lang,
+                    "By Newton's Third Law, pushing gas down creates an equal and opposite upward force called Thrust. When Thrust is stronger than Gravity, the rocket lifts off!",
+                    "न्यूटन के तीसरे नियम के अनुसार गैस के नीचे जाने से रॉकेट पर ऊपर की ओर बराबर बल (थ्रस्ट) लगता है। जब थ्रस्ट गुरुत्वाकर्षण से अधिक होता है, रॉकेट उड़ जाता है!",
+                    "Newton ke 3rd Law se equal opposite push upar lagta hai jise Thrust kehte hain. Jab Thrust Earth ki Gravity se zyada ho jata hai, rocket lift-off karta hai!",
+                ),
+                "display_text": "Thrust > Weight (Gravity) -> Rocket accelerates upward!",
+                "highlight_ids": ["rocket", "thrust-up", "gravity"],
+                "formula_or_key_term": "Thrust > Weight (Lift-off!)",
+                "duration_hint_ms": 4700,
+            },
+        ],
+        "check_question": _pick(
+            lang,
+            "Which force pushes a rocket upward when hot exhaust gases shoot downward—and what force must it overcome to lift off?",
+            "गर्म गैस के नीचे निकलने पर रॉकेट को ऊपर कौन-सा बल धकेलता है, और उड़ने के लिए इसे किस बल को पार करना होता है?",
+            "Exhaust gas neeche nikalne par rocket ko upar kaunsa force push karta hai, aur lift-off ke liye kise overcome karna padta hai?",
+        ),
+        "expected_concepts": ["thrust", "gravity", "reaction", "action"],
+    }
+
+
 def _extract_focus_terms(question: str) -> List[str]:
     stop = {
         "what", "why", "how", "does", "do", "is", "are", "the", "a", "an", "in", "on", "to", "for", "of", "and", "between",
@@ -1252,6 +1356,9 @@ def synthesize_dynamic_lesson(
 
     if any(k in q for k in ("mass and weight", "mass vs weight", "mass weight", "द्रव्यमान", "भार")):
         return _build_mass_vs_weight_lesson(lang)
+
+    if any(k in q for k in ("rocket", "thruster", "propulsion", "spacecraft launch", "रॉकेट")):
+        return _build_rocket_launch_lesson(lang, simplify)
 
     # 3. Open-ended scientific / humanities dynamic causal scene
     return _build_timeline_or_generic_lesson(question, analysis, lang, simplify)

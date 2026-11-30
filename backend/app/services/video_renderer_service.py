@@ -20,10 +20,23 @@ from app.services.video_planner_service import compute_video_cache_key, plan_edu
 
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = BACKEND_ROOT.parent
 VIDEO_STORAGE_DIR = BACKEND_ROOT / "storage" / "videos"
-HYPERFRAMES_BIN = PROJECT_ROOT / "video-renderer" / "node_modules" / ".bin" / "hyperframes"
+HYPERFRAMES_BIN = Path(
+    os.environ.get(
+        "HYPERFRAMES_BIN",
+        str(PROJECT_ROOT / "video-renderer" / "node_modules" / ".bin" / "hyperframes"),
+    )
+)
+
+
+def is_video_renderer_available(settings: Settings) -> bool:
+    has_neural_tts = (
+        settings.tts_provider.lower().strip() != "browser"
+        and bool(settings.elevenlabs_api_key or settings.sarvam_api_key or settings.openai_api_key)
+    )
+    return HYPERFRAMES_BIN.exists() and has_neural_tts
 
 _VIDEO_JOBS: Dict[str, VideoJobResponse] = {}
 
@@ -225,6 +238,26 @@ async def enqueue_video_generation(req: VideoGenerateRequest, settings: Settings
         if cached is not None:
             _VIDEO_JOBS[cached.job_id] = cached
             return cached
+
+    if not is_video_renderer_available(settings):
+        reason = (
+            "Server-side neural TTS (ElevenLabs, Sarvam, or OpenAI) is not configured in Demo Mode."
+            if not (settings.elevenlabs_api_key or settings.sarvam_api_key or settings.openai_api_key)
+            or settings.tts_provider.lower().strip() == "browser"
+            else "HyperFrames video renderer binary is not installed in this runtime."
+        )
+        return VideoJobResponse(
+            job_id=f"unavailable-{cache_key[:8]}",
+            cache_key=cache_key,
+            status="failed",
+            progress_pct=0,
+            current_stage="Interactive VisualStage active",
+            title=req.question[:140],
+            subject=req.subject,
+            class_level=req.class_level,
+            language=req.language,
+            error_message=reason,
+        )
 
     job_id = uuid.uuid4().hex[:12]
     job = VideoJobResponse(

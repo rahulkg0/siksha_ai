@@ -93,7 +93,7 @@ async def synthesize_scene_narrations(
             )
             if tts_res.use_browser_tts or not tts_res.audio_base64:
                 raise ShikshaError(
-                    "Video generation requires server-side neural TTS (ElevenLabs). "
+                    "Video generation requires server-side neural TTS (ElevenLabs, Sarvam, or OpenAI). "
                     "Browser speech synthesis cannot be embedded into MP4 videos.",
                     code="VIDEO_TTS_UNAVAILABLE",
                     status_code=503,

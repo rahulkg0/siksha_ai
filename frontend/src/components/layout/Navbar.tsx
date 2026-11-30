@@ -14,8 +14,8 @@ import {
   User,
   X,
 } from "lucide-react";
-import { ensureDemoSession, updateOnboarding } from "@/lib/api";
-import type { LanguageCode, StudentProfile } from "@/lib/types";
+import { ensureDemoSession, fetchHealthStatus, updateOnboarding } from "@/lib/api";
+import type { HealthStatusResponse, LanguageCode, StudentProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -32,6 +32,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [student, setStudent] = useState<StudentProfile | null>(null);
+  const [healthStatus, setHealthStatus] = useState<HealthStatusResponse | null>(null);
   const [classLevel, setClassLevel] = useState<6 | 7 | 8>(7);
   const [language, setLanguage] = useState<LanguageCode>("hinglish");
   const [subjects, setSubjects] = useState<string[]>(ALL_SUBJECTS);
@@ -47,6 +48,9 @@ export function Navbar() {
         setLanguage(profile.preferred_language);
         if (profile.subjects.length > 0) setSubjects(profile.subjects);
       })
+      .catch(() => {});
+    fetchHealthStatus()
+      .then((status) => setHealthStatus(status))
       .catch(() => {});
   }, [pathname]);
 
@@ -122,6 +126,15 @@ export function Navbar() {
           <span className="font-display whitespace-nowrap text-base font-bold tracking-tight text-white">
             Shiksha AI
           </span>
+          {healthStatus?.demo_mode ? (
+            <span
+              data-testid="demo-mode-badge"
+              title="Zero-API-key Demo Mode: Built-in NCERT/STEM visual engine + Browser SpeechSynthesis"
+              className="hidden rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 sm:inline-flex"
+            >
+              DEMO MODE
+            </span>
+          ) : null}
         </Link>
 
         {/* Right: Minimal Navigation & Student Profile */}

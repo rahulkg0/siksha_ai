@@ -2,7 +2,12 @@
 
 **Learn by Speaking. Understand by Watching.**
 
-Shiksha AI is a multilingual, voice-first AI learning platform built for Indian students in **Classes 6–8** across **Science, Mathematics, Social Science, and English**. Students ask questions by speaking (or typing) in **Hindi, English, or Hinglish**, watch synchronized step-by-step animated visual explanations, answer conversational check-understanding questions, practise NCERT-aligned quizzes, and track mastery in a persistent student dashboard.
+Shiksha AI is a multilingual, voice-first AI learning platform built for Indian students in **Classes 6–8** across **Science, Mathematics, Social Science, and English**.
+
+### Problem & Solution
+
+- **Problem:** Millions of Indian school students in Classes 6–8 struggle with text-heavy, English-only learning apps and passive memorization, especially when comfortable thinking in Hindi or Hinglish.
+- **Solution:** Students ask questions by speaking (or typing) in **Hindi, English, or Hinglish**, watch synchronized step-by-step interactive SVG/D3/Three.js visual explanations narrated aloud, answer conversational check-understanding questions, practise NCERT-aligned quizzes, and track mastery in a persistent dashboard.
 
 ---
 
@@ -144,7 +149,7 @@ Shiksha AI starts and runs out-of-the-box **without a `.env` file or any externa
 - **Homepage & Demo Student Login**: `POST /api/v1/auth/demo` signs in as demo student *Aarav Sharma (Class 7)*.
 - **Curriculum & Dynamic STEM Engine**: Built-in NCERT Class 6–8 knowledge base + SymPy math solver + D3/SVG/Three.js visual plans work offline.
 - **Interactive Classroom & Follow-ups**: Text questions, follow-up adaptations (*Simple words*, *Hindi*, *Example*, *Step-by-step*), and student answer evaluation work without external LLMs.
-- **Voice & Visuals**: Falls back cleanly to browser Web Speech APIs (`browser_speech_synthesis`) and interactive `VisualStage` animations; `GET /health/ready` reports `"ai_provider_configured": false` when running in Demo Mode.
+- **Voice & Visuals**: Falls back cleanly to browser Web Speech APIs (`browser_speech_synthesis`) and interactive `VisualStage` animations. A visible **DEMO MODE** badge appears in the navbar, and `GET /health/ready` reports `"demo_mode": true` and `"ai_provider_configured": false`.
 
 ---
 

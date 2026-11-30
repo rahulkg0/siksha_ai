@@ -54,6 +54,7 @@ class SynthesizeResponse(BaseModel):
     clean_text: str
     natural_text: str = ""
     cue_id: Optional[str] = None
-    voice_identity: str = "Shiksha Didi"
+    voice_identity: str = "Browser SpeechSynthesis (en-IN / hi-IN)"
     estimated_duration_ms: int = 3500
     beats: List[SpeechBeat] = Field(default_factory=list)
+    warning: Optional[str] = None

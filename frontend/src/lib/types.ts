@@ -171,6 +171,18 @@ export interface SynthesizeResponse {
   voice_identity?: string;
   estimated_duration_ms?: number;
   beats?: SpeechBeat[];
+  warning?: string | null;
+}
+
+export interface HealthStatusResponse {
+  status: string;
+  database: string;
+  ai_provider_configured: boolean;
+  demo_mode: boolean;
+  llm_provider: string;
+  tts_provider: string;
+  neural_tts_configured: boolean;
+  video_renderer_available: boolean;
 }
 
 export interface TranscriptionResponse {

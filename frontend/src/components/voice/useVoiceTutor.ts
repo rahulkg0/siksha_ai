@@ -349,16 +349,30 @@ export function useVoiceTutor() {
               ttsResponse.audio_base64?.length ?? 0,
               ttsMs
             );
+            if (ttsResponse.warning) {
+              setErrorMessage(ttsResponse.warning);
+            }
           } catch (err) {
-            console.error("[TTS] synthesizeSpeech failed for cue=%s:", step.cue_id, err);
+            console.warn("[TTS] synthesizeSpeech failed for cue=%s, using browser speech fallback:", step.cue_id, err);
             setErrorMessage(
               err instanceof Error
-                ? err.message
-                : "Voice synthesis failed. Check ElevenLabs API key."
+                ? `${err.message} Playing with browser voice fallback.`
+                : "Server voice synthesis unavailable. Playing with browser voice fallback."
             );
-            setVoiceState("error");
-            resolve();
-            return;
+            ttsResponse = {
+              provider: "browser_speech_synthesis",
+              language: lang,
+              bcp47_tag: lang === "en" ? "en-IN" : "hi-IN",
+              rate,
+              audio_base64: null,
+              mime_type: null,
+              use_browser_tts: true,
+              clean_text: step.narration_segment,
+              natural_text: step.narration_segment,
+              cue_id: step.cue_id,
+              voice_identity: "Browser SpeechSynthesis (en-IN / hi-IN)",
+              beats: [{ text: step.narration_segment, pause_after_ms: 260 }],
+            };
           }
 
           if (playbackCancelledRef.current) {

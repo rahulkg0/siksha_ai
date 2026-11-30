@@ -174,6 +174,18 @@ async def generate_structured_json(
                 parsed = await _post_ollama_json(settings, system_prompt, user_prompt, temperature)
                 if isinstance(parsed, dict):
                     return parsed, f"ollama:{settings.ollama_model}"
+        except httpx.HTTPStatusError as exc:
+            sc = exc.response.status_code
+            hint = (
+                "invalid API key (HTTP 401)"
+                if sc == 401
+                else ("insufficient credits / billing required (HTTP 402)" if sc == 402 else f"HTTP {sc}")
+            )
+            logger.warning("LLM provider %s attempt %d failed: %s; falling back safely", provider, attempt + 1, hint)
+            if sc in (401, 402, 403):
+                break
+            if attempt < max_retries:
+                await asyncio.sleep(0.3)
         except Exception as exc:
             logger.warning(
                 "LLM provider %s attempt %d failed (%s)",

@@ -1,5 +1,7 @@
 # Environments & Secrets
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 backend/.env
@@ -9,15 +11,22 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+backend/.venv/
 venv/
 .pytest_cache/
+.ruff_cache/
 *.db
 *.sqlite3
 
-# Node / Next.js / HyperFrames
+# Node / Next.js / HyperFrames / Playwright
 node_modules/
+.next/
 frontend/.next/
 frontend/out/
+frontend/test-results/
+playwright-report/
+frontend/tsconfig.tsbuildinfo
+*.tsbuildinfo
 video-renderer/node_modules/
 
 # Generated Video / Audio Cache Artifacts
