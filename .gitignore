@@ -1,0 +1,28 @@
+# Environments & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Next.js / HyperFrames
+node_modules/
+frontend/.next/
+frontend/out/
+video-renderer/node_modules/
+
+# Generated Video / Audio Cache Artifacts
+backend/storage/
+
+# OS & Logs
+.DS_Store
+*.log

@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #080b1a;
+  --color-deep-blue: #142d70;
+  --color-electric-blue: #2563eb;
+  --color-purple: #783ceb;
+  --color-magenta: #d946a8;
+  --color-coral: #ff786b;
+  --color-text: #ffffff;
+  --color-text-secondary: #c2c5da;
+  --color-glass: rgba(16, 22, 52, 0.62);
+  --color-border: rgba(255, 255, 255, 0.11);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body), "Inter", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading), "Space Grotesk", system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.025em;
+  }
+}
+
+.font-hero {
+  font-family: var(--font-hero), "Syne", system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.font-display {
+  font-family: var(--font-heading), "Space Grotesk", system-ui, sans-serif;
+}
+
+.font-mono-label {
+  font-family: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.aurora-glass {
+  background: var(--color-glass);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px -10px rgba(3, 6, 20, 0.55);
+}
+
+.aurora-surface {
+  background: rgba(20, 45, 112, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.875rem;
+}
+
+.aurora-text-gradient {
+  background: linear-gradient(100deg, #ffffff 0%, #c4b5fd 35%, #d946a8 72%, #ff786b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
